@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 
-void main() => runApp(MyApp());
+void main() => runApp(const MyApp());
 
 class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -12,18 +14,20 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         primarySwatch: Colors.red,
       ),
-      home: ListagemRecemNascidos(),
+      home: const ListagemRecemNascidos(),
     );
   }
 }
 
 class ListagemRecemNascidos extends StatefulWidget {
+  const ListagemRecemNascidos({super.key});
+
   @override
-  _ListagemRecemNascidosState createState() => _ListagemRecemNascidosState();
+  State<ListagemRecemNascidos> createState() => _ListagemRecemNascidosState();
 }
 
 class _ListagemRecemNascidosState extends State<ListagemRecemNascidos> {
-  List<RecemNascido> _recemNascidos = List();
+  List<RecemNascido> _recemNascidos = [];
 
   @override
   void initState() {
@@ -107,7 +111,7 @@ class _ListagemRecemNascidosState extends State<ListagemRecemNascidos> {
                           VerticalDivider(
                             color: Colors.transparent,
                           ),
-                          Text('${item.peso} kg'),
+                          Text('${item.peso ?? '-'} kg'),
                           VerticalDivider(
                             color: Colors.transparent,
                           ),
@@ -115,7 +119,7 @@ class _ListagemRecemNascidosState extends State<ListagemRecemNascidos> {
                           VerticalDivider(
                             color: Colors.transparent,
                           ),
-                          Text('${item.tamanho} cm'),
+                          Text('${item.tamanho ?? '-'} cm'),
                         ],
                       )
                     ],
@@ -135,6 +139,7 @@ class _ListagemRecemNascidosState extends State<ListagemRecemNascidos> {
 
                   return true;
                 case DismissDirection.startToEnd:
+                  if (!context.mounted) return false;
                   bool canDelete = await _showConfirmationDialog(context, 'Remover') == true;
                   if (canDelete) {
                     setState(() {
@@ -144,13 +149,9 @@ class _ListagemRecemNascidosState extends State<ListagemRecemNascidos> {
                     storage.setString('recemNascidos', babyMap);
                   }
                   return canDelete;
-                case DismissDirection.horizontal:
-                case DismissDirection.vertical:
-                case DismissDirection.up:
-                case DismissDirection.down:
-                  assert(false);
+                default:
+                  return false;
               }
-              return false;
             },
             background: Container(
               padding: EdgeInsets.symmetric(horizontal: 12.0),
@@ -202,9 +203,9 @@ class _ListagemRecemNascidosState extends State<ListagemRecemNascidos> {
         backgroundColor: Colors.redAccent,
         child: Icon(Icons.add),
         onPressed: () {
-          Future<RecemNascido> recemNascidoCriado = Navigator.push(
+          Future<RecemNascido?> recemNascidoCriado = Navigator.push<RecemNascido>(
             context,
-            MaterialPageRoute(builder: (context) => CadastroRecemNascido()),
+            MaterialPageRoute(builder: (context) => const CadastroRecemNascido()),
           );
           recemNascidoCriado.then((rnRecebido) async {
             if(rnRecebido != null){
@@ -224,7 +225,7 @@ class _ListagemRecemNascidosState extends State<ListagemRecemNascidos> {
     );
   }
 
-  Future<bool> _showConfirmationDialog(BuildContext context, String action) {
+  Future<bool?> _showConfirmationDialog(BuildContext context, String action) {
     return showDialog<bool>(
       context: context,
       barrierDismissible: true,
@@ -232,7 +233,7 @@ class _ListagemRecemNascidosState extends State<ListagemRecemNascidos> {
         return AlertDialog(
           title: Text('Tem certeza que deseja $action este item?'),
           actions: <Widget>[
-            FlatButton(
+            TextButton(
               child: const Text(
                 'REMOVER',
                 style: TextStyle(color: Colors.redAccent),
@@ -241,7 +242,7 @@ class _ListagemRecemNascidosState extends State<ListagemRecemNascidos> {
                 Navigator.pop(context, true); // showDialog() returns true
               },
             ),
-            FlatButton(
+            TextButton(
               child: const Text(
                 'CANCELAR',
                 style: TextStyle(color: Colors.redAccent),
@@ -258,7 +259,8 @@ class _ListagemRecemNascidosState extends State<ListagemRecemNascidos> {
 
   void getList() async {
     SharedPreferences storage = await SharedPreferences.getInstance();
-    String listString = storage.getString('recemNascidos');
+    String? listString = storage.getString('recemNascidos');
+    if (listString == null || !mounted) return;
     setState(() {
       _recemNascidos = RecemNascido.decode(listString);
     });
@@ -266,18 +268,28 @@ class _ListagemRecemNascidosState extends State<ListagemRecemNascidos> {
 }
 
 class CadastroRecemNascido extends StatefulWidget {
+  const CadastroRecemNascido({super.key});
+
   @override
-  _CadastroRecemNascidoState createState() => _CadastroRecemNascidoState();
+  State<CadastroRecemNascido> createState() => _CadastroRecemNascidoState();
 }
 
 class _CadastroRecemNascidoState extends State<CadastroRecemNascido> {
-  TextEditingController _nomeController = TextEditingController();
-  TextEditingController _dataController = TextEditingController();
-  TextEditingController _localController = TextEditingController();
-  TextEditingController _pesoController = TextEditingController();
-  TextEditingController _alturaController = TextEditingController();
+  final TextEditingController _nomeController = TextEditingController();
+  final TextEditingController _dataController = TextEditingController();
+  final TextEditingController _localController = TextEditingController();
+  final TextEditingController _pesoController = TextEditingController();
+  final TextEditingController _alturaController = TextEditingController();
 
-  static int _id = 0;
+  @override
+  void dispose() {
+    _nomeController.dispose();
+    _dataController.dispose();
+    _localController.dispose();
+    _pesoController.dispose();
+    _alturaController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -304,21 +316,21 @@ class _CadastroRecemNascidoState extends State<CadastroRecemNascido> {
             CampoForm(nomeCampo: 'Local do nascimento', descCampo:'Hospital São Paulo', controller: _localController, type: TextInputType.text),
             CampoForm(nomeCampo: 'Peso', descCampo:'3.55', controller: _pesoController, type: TextInputType.number),
             CampoForm(nomeCampo: 'Altura', descCampo:'0.52', controller: _alturaController, type: TextInputType.number),
-            RaisedButton(
-              color: Colors.redAccent,
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
               onPressed: () async {
-                double _peso = double.tryParse(_pesoController.text);
-                double _altura = double.tryParse(_alturaController.text);
-
-                _id++;
+                // Aceita virgula ou ponto como separador decimal
+                double? peso = double.tryParse(_pesoController.text.replaceAll(',', '.'));
+                double? altura = double.tryParse(_alturaController.text.replaceAll(',', '.'));
 
                 RecemNascido baby = RecemNascido(
-                    id: _id,
+                    // Id unico mesmo depois de reiniciar o app
+                    id: DateTime.now().millisecondsSinceEpoch,
                     nome: _nomeController.text,
                     dataNascimento: _dataController.text,
                     local: _localController.text,
-                    peso: _peso,
-                    tamanho: _altura,
+                    peso: peso,
+                    tamanho: altura,
                     verificado: false);
 
                 Navigator.pop(context, baby);
@@ -334,7 +346,7 @@ class _CadastroRecemNascidoState extends State<CadastroRecemNascido> {
     );
   }
 
-  Padding CampoForm({String nomeCampo, String descCampo, TextEditingController controller, TextInputType type}) {
+  Padding CampoForm({required String nomeCampo, required String descCampo, required TextEditingController controller, required TextInputType type}) {
     return Padding(
       padding: const EdgeInsets.all(8.0),
       child: TextField(
@@ -349,27 +361,27 @@ class _CadastroRecemNascidoState extends State<CadastroRecemNascido> {
 class RecemNascido {
   int id;
   String nome, dataNascimento, local;
-  double peso, tamanho;
-  bool verificado = false;
+  double? peso, tamanho;
+  bool verificado;
 
   RecemNascido(
-      {this.id,
-      this.nome,
-      this.dataNascimento,
-      this.local,
+      {required this.id,
+      this.nome = '',
+      this.dataNascimento = '',
+      this.local = '',
       this.peso,
       this.tamanho,
-      this.verificado});
+      this.verificado = false});
 
   factory RecemNascido.fromJson(Map<String, dynamic> jsonData) {
     return RecemNascido(
-        id: jsonData['id'],
-        nome: jsonData['nome'],
-        dataNascimento: jsonData['dataNascimento'],
-        local: jsonData['local'],
-        peso: jsonData['peso'],
-        tamanho: jsonData['tamanho'],
-        verificado: jsonData['verificado']);
+        id: jsonData['id'] as int? ?? 0,
+        nome: jsonData['nome'] as String? ?? '',
+        dataNascimento: jsonData['dataNascimento'] as String? ?? '',
+        local: jsonData['local'] as String? ?? '',
+        peso: (jsonData['peso'] as num?)?.toDouble(),
+        tamanho: (jsonData['tamanho'] as num?)?.toDouble(),
+        verificado: jsonData['verificado'] as bool? ?? false);
   }
 
   static Map<String, dynamic> toMap(RecemNascido rn) => {
